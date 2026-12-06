@@ -73,6 +73,7 @@ A centralized collection of quick-reference guides, walkthroughs, and notes for 
 
 | Guide | Description |
 |-------|-------------|
+| [Linux Commands Cheat Sheet](Linux/linux-commands-cheat-sheet.md) | Terminal/Bash fundamentals, reading a command line, paths, and commands 001-012 (`pwd` through `command -v`) with syntax, examples and gotchas |
 | [Linux Mint Migration Guide](Linux/Guides/Linux-Mint-Migration-Guide.md) | Comprehensive guide for Windows developers migrating to Linux Mint - distro comparison, .NET development setup, IDE options, learning resources |
 
 ## Tools
