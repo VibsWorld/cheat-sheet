@@ -9,6 +9,7 @@ A centralized collection of quick-reference guides, walkthroughs, and notes for 
 - [System Administration](#system-administration)
 - [Docker](#docker)
 - [Kubernetes](#kubernetes)
+- [Azure](#azure)
 - [Databases](#databases)
 - [ASP.NET Core](#aspnet-core)
 - [Programming Languages](#programming-languages)
@@ -38,6 +39,13 @@ A centralized collection of quick-reference guides, walkthroughs, and notes for 
 | Guide | Description |
 |-------|-------------|
 | [kubectl Commands](Kubernetes/kubectl.md) | Port forwarding, config/context management, pod discovery, filtering, and Windows batch scripts for auto-discovery |
+
+## Azure
+
+| Guide | Description |
+|-------|-------------|
+| [GitHub Actions OIDC → Azure](azure/github-actions-oidc-federated-credentials.md) | Workload identity federation with immutable subject claims - fixing `AADSTS700213`, portal and CLI setup, verification, and AKS deployment checks |
+| [Azure CLI Quick Commands](azure/az_quick_commands.md) | Common `az` CLI commands for account context and Azure DevOps operations |
 
 ## Databases
 
