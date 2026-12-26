@@ -5,6 +5,8 @@ This guide explains, line by line, the Azure Kubernetes Service (AKS) deployment
 - Commit [`0e04180e482e30898a6f1c253a48c9c4b251517b`](https://github.com/VibsWorld/HelloWorldApp/commit/0e04180e482e30898a6f1c253a48c9c4b251517b) (`Create files`), which added the six files.
 - Merge commit [`322baedc0da7ce11d5cd9e38669759f73863bc38`](https://github.com/VibsWorld/HelloWorldApp/commit/322baedc0da7ce11d5cd9e38669759f73863bc38), which brought those same changes into `master` through pull request #1. The merge commit did not add a second, different set of manifests.
 
+**Documentation update:** `manifests/pdb.yaml` line 13 below shows the corrected selector, `app.kubernetes.io/name: hello-world-deploy`. The original generated file at commit `0e04180` used `app: hello-world-deploy`; the historical source link in the PDB section preserves that original version. All other quoted source lines are unchanged.
+
 No prior Kubernetes or GitHub Actions knowledge is assumed. Blank lines are included in the tables as well, so every physical source line is accounted for.
 
 ## 1. The big picture
@@ -55,7 +57,7 @@ There are two different kinds of configuration here:
 
 These are properties of the configuration as committed, not changes made by this document:
 
-1. **The PodDisruptionBudget selector currently matches no application pods.** `pdb.yaml` selects `app: hello-world-deploy`, while the pod template has `app.kubernetes.io/name: hello-world-deploy`. Kubernetes labels are exact key/value pairs, so the PDB does not protect these pods until its selector is corrected.
+1. **The PodDisruptionBudget selector matches the application pods.** Both `pdb.yaml` and the Deployment's pod template use `app.kubernetes.io/name: hello-world-deploy`, so the budget applies to those pods. It limits eligible voluntary disruptions; it does not prevent every crash, node failure, or outage.
 2. **The Deployment asks for two replicas, but the HPA is allowed to reduce that to one.** Once the HPA controls the Deployment, `minReplicas: 1` governs the lower bound. Do not assume the workload will always remain at two pods.
 3. **Namespace creation is disabled.** `ENABLENAMESPACECREATION: false` means namespace `hello-world-test-ns` must already exist. The workflow deliberately validates it before deployment.
 4. **The `:latest` text in `deployment.yaml` is not the final CI/CD image tag.** The deployment action substitutes the ACR image tagged with the current Git commit SHA.
@@ -347,7 +349,7 @@ This is the main workload definition. A Deployment creates a ReplicaSet, and the
 | 14 | `template:` | Starts the blueprint used whenever the Deployment needs to create a pod. |
 | 15 | `metadata:` | Starts metadata for pods created from this template, not for the Deployment itself. |
 | 16 | `labels:` | Starts labels attached to every created pod. Services, anti-affinity, and other selectors can use these labels. |
-| 17 | `app.kubernetes.io/name: hello-world-deploy` | Labels each pod so it matches the Deployment selector and Service selector. The PDB does **not** match this because it looks for a different key, `app`. |
+| 17 | `app.kubernetes.io/name: hello-world-deploy` | Labels each pod so it matches the Deployment selector, Service selector, scheduling selectors, and the corrected PDB selector. |
 | 18 | `spec:` | Starts the pod specification: containers, probes, security settings, scheduling preferences, and related runtime behavior. |
 
 ### Lines 19–37: container image, port, resources, and environment sources
@@ -485,7 +487,7 @@ Pods can be replaced and receive new IP addresses. A Service provides a stable v
 | 9 | `spec:` | Starts network behavior and pod-selection configuration. |
 | 10 | `type: LoadBalancer` | Requests a cloud load balancer in addition to the Service's internal cluster IP. It makes the application externally reachable when the Azure load balancer and health probes are ready; cloud networking and cost implications apply. |
 | 11 | `selector:` | Starts the rule choosing destination pods. The Service's endpoints are derived from matching pods and their readiness state. |
-| 12 | `app.kubernetes.io/name: hello-world-deploy` | Matches the pod-template label on line 17 of `deployment.yaml`, so traffic is sent to those application pods. This exact key/value match is why the Service works while the current PDB selector does not. |
+| 12 | `app.kubernetes.io/name: hello-world-deploy` | Matches the pod-template label on line 17 of `deployment.yaml`, so traffic is sent to those application pods. The corrected PDB uses the same key/value pair, but for selecting pods covered by a disruption budget rather than for routing traffic. |
 | 13 | `ports:` | Starts the list of Service ports. Multiple ports could be declared for other applications; this one exposes only HTTP port 80. |
 | 14 | `- protocol: TCP` | Adds a port mapping using TCP, which HTTP/1.1 and normal HTTP traffic use. |
 | 15 | `port: 80` | Exposes port 80 on the Service's virtual IP and, through the load balancer configuration, on its external entry point. Clients therefore use URLs such as `http://<external-IP>/` without specifying another port. |
@@ -536,7 +538,9 @@ For example, two pods averaging 120% of their CPU requests would produce `ceilin
 
 ## 8. `manifests/pdb.yaml`
 
-[View this exact source file at commit `0e04180`](https://github.com/VibsWorld/HelloWorldApp/blob/0e04180e482e30898a6f1c253a48c9c4b251517b/manifests/pdb.yaml)
+[View the original generated PDB file at commit `0e04180`](https://github.com/VibsWorld/HelloWorldApp/blob/0e04180e482e30898a6f1c253a48c9c4b251517b/manifests/pdb.yaml)
+
+The original file used `app: hello-world-deploy` on line 13. The table below reflects the corrected selector; the other lines are unchanged.
 
 A PodDisruptionBudget (PDB) limits how many **matching** pods may be voluntarily disrupted at once, for example during a controlled node drain. It is not a backup, does not prevent all crashes or involuntary node failures, and does not create replicas by itself.
 
@@ -554,9 +558,9 @@ A PodDisruptionBudget (PDB) limits how many **matching** pods may be voluntarily
 | 10 | `maxUnavailable: 1` | Allows at most one selected pod to be unavailable during eligible voluntary disruptions. It is an absolute pod count, not a percentage. Whether an eviction is allowed also depends on the current/expected healthy pod count. |
 | 11 | `selector:` | Starts the rule that determines which pods this PDB protects. |
 | 12 | `matchLabels:` | Requires exact label matches. |
-| 13 | `app: hello-world-deploy` | **This does not match the committed pod template.** The pods have `app.kubernetes.io/name: hello-world-deploy`, not `app: hello-world-deploy`. Consequently, this PDB selects zero application pods and provides them no disruption-budget protection. Aligning this selector with the Deployment's pod label would be required to protect those pods. |
+| 13 | `app.kubernetes.io/name: hello-world-deploy` | Matches the Deployment's pod-template label exactly. The PDB therefore applies to the application pods and can restrict their eligible voluntary disruptions according to `maxUnavailable`. This corrected key replaces the original generated selector, `app: hello-world-deploy`, which matched none of these pods. |
 
-The mismatch can be inspected after deployment with commands such as:
+The selector match can be verified after deployment with commands such as:
 
 ```bash
 kubectl get pods -n hello-world-test-ns --show-labels
@@ -579,7 +583,7 @@ The important comparison is between the **pod template labels**, not the PDB's o
 | Deployment to ConfigMap | `envFrom.configMapRef.name` selects `hello-world-deploy-config` |
 | Deployment to Secret | `envFrom.secretRef.name` optionally selects `secret-ref` |
 | Anti-affinity/spread to pods | Their label selectors count/avoid pods with `app.kubernetes.io/name: hello-world-deploy` |
-| PDB to pods | **Currently disconnected** because it selects `app: hello-world-deploy` instead |
+| PDB to pods | The corrected `spec.selector.matchLabels` uses the same `app.kubernetes.io/name: hello-world-deploy` pod label as the Deployment template |
 
 ### Image flow
 
@@ -648,7 +652,7 @@ kubectl create namespace hello-world-test-ns
 kubectl apply -f ./manifests -n hello-world-test-ns
 ```
 
-That command does not repair the PDB selector mismatch; it only applies the files as written. Also note that manual use of the Deployment file without the workflow's image override uses the manifest's `:latest` tag.
+The namespace option is important for the HPA and PDB because their manifests do not explicitly set `metadata.namespace`. Also note that manual use of the Deployment file without the workflow's image override uses the manifest's `:latest` tag.
 
 ## 11. Official references
 
