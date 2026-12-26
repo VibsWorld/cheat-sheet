@@ -39,6 +39,7 @@ A centralized collection of quick-reference guides, walkthroughs, and notes for 
 | Guide | Description |
 |-------|-------------|
 | [kubectl Commands](Kubernetes/kubectl.md) | Port forwarding, config/context management, pod discovery, filtering, and Windows batch scripts for auto-discovery |
+| [HelloWorldApp AKS Configuration: Line by Line](Kubernetes/aks-hello-world-line-by-line.md) | Verbose walkthrough of all 322 lines in the GitHub Actions workflow and Kubernetes Deployment, Service, ConfigMap, HPA, and PDB manifests |
 
 ## Azure
 
